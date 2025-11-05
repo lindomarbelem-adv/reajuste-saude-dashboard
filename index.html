@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Reajuste Abusivo de Plano de Saúde</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                        <circle cx="20" cy="20" r="18" stroke="#00D4FF" stroke-width="2"/>
+                        <path d="M12 20L18 26L28 14" stroke="#00D4FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <h1>Reajuste Saúde</h1>
+                </div>
+                <p class="subtitle">Simulador de Reajuste Abusivo de Plano de Saúde</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h2 class="section-title">Dados de Entrada</h2>
+                    
+                    <div class="form-group">
+                        <label for="clientName">Nome do Cliente</label>
+                        <input type="text" id="clientName" placeholder="Ex: João Silva" value="NOME CLIENTE">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="initialValue">Valor Inicial (R$)</label>
+                        <input type="number" id="initialValue" placeholder="618.93" value="618.93" step="0.01" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="startDate">Data de Início</label>
+                        <input type="month" id="startDate" value="2016-07">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="citationDate">Data da Citação</label>
+                        <input type="month" id="citationDate" value="2018-01">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endDate">Data Final</label>
+                        <input type="month" id="endDate" value="2024-11">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="scenarioType">Cenário de Cálculo</label>
+                        <select id="scenarioType">
+                            <option value="3">Ambos (VCMH + Faixa Etária)</option>
+                            <option value="1">Apenas VCMH</option>
+                            <option value="2">Apenas Faixa Etária</option>
+                        </select>
+                    </div>
+
+                    <button class="btn-primary" onclick="calculateSimulation()">Calcular Simulação</button>
+                    <button class="btn-secondary" onclick="exportToExcel()">Exportar para Excel</button>
+                </div>
+
+                <div class="sidebar-section">
+                    <h2 class="section-title">Instruções</h2>
+                    <div class="instructions">
+                        <p><strong>1.</strong> Preencha os dados de entrada à esquerda.</p>
+                        <p><strong>2.</strong> Clique em "Calcular Simulação" para gerar os resultados.</p>
+                        <p><strong>3.</strong> Visualize os gráficos e tabelas de análise.</p>
+                        <p><strong>4.</strong> Exporte os dados para Excel se necessário.</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Dashboard Content -->
+            <div class="dashboard">
+                <!-- KPI Cards -->
+                <section class="kpi-section">
+                    <div class="kpi-card total-refund">
+                        <div class="kpi-icon">💰</div>
+                        <div class="kpi-content">
+                            <p class="kpi-label">Total a Devolver</p>
+                            <p class="kpi-value" id="totalRefund">R$ 0,00</p>
+                            <p class="kpi-detail" id="totalRefundMonths">0 meses</p>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card current-value">
+                        <div class="kpi-icon">📊</div>
+                        <div class="kpi-content">
+                            <p class="kpi-label">Valor Correto Atual</p>
+                            <p class="kpi-value" id="currentCorrectValue">R$ 0,00</p>
+                            <p class="kpi-detail" id="currentCorrectDate">Atualizado</p>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card charged-value">
+                        <div class="kpi-icon">⚠️</div>
+                        <div class="kpi-content">
+                            <p class="kpi-label">Valor Cobrado Atual</p>
+                            <p class="kpi-value" id="currentChargedValue">R$ 0,00</p>
+                            <p class="kpi-detail" id="chargedDifference">Diferença</p>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card adjusted-value">
+                        <div class="kpi-icon">📈</div>
+                        <div class="kpi-content">
+                            <p class="kpi-label">Valor Atualizado (Cenário)</p>
+                            <p class="kpi-value" id="adjustedValue">R$ 0,00</p>
+                            <p class="kpi-detail" id="scenarioLabel">Simulado</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Section -->
+                <section class="charts-section">
+                    <div class="chart-container">
+                        <h3 class="chart-title">Evolução Mensal: Valor Correto vs Cobrado</h3>
+                        <canvas id="evolutionChart"></canvas>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3 class="chart-title">Diferença Acumulada (Valor a Devolver)</h3>
+                        <canvas id="differenceChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Table Section -->
+                <section class="table-section">
+                    <h3 class="table-title">Detalhamento Mensal</h3>
+                    <div class="table-wrapper">
+                        <table id="dataTable" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Período</th>
+                                    <th>Reajuste Lícito (%)</th>
+                                    <th>Valor Correto (R$)</th>
+                                    <th>Valor Cobrado (R$)</th>
+                                    <th>Diferença (R$)</th>
+                                    <th>Prescrito?</th>
+                                    <th>A Devolver (R$)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <!-- Preenchido via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Summary Section -->
+                <section class="summary-section">
+                    <div class="summary-card">
+                        <h4>Resumo da Análise</h4>
+                        <div class="summary-content">
+                            <p><strong>Período Analisado:</strong> <span id="summaryPeriod">-</span></p>
+                            <p><strong>Meses Ressarcíveis:</strong> <span id="summaryRefundMonths">0</span></p>
+                            <p><strong>Meses Prescritos:</strong> <span id="summaryPrescribedMonths">0</span></p>
+                            <p><strong>Percentual Médio de Reajuste:</strong> <span id="summaryAvgAdjustment">0%</span></p>
+                            <p><strong>Valor Médio Mensal Cobrado a Mais:</strong> <span id="summaryAvgOvercharge">R$ 0,00</span></p>
+                        </div>
+                    </div>
+
+                    <div class="summary-card">
+                        <h4>Informações Importantes</h4>
+                        <div class="summary-content">
+                            <ul>
+                                <li>O ressarcimento é limitado a <strong>3 anos antes da citação</strong> (marco interrumptivo da prescrição).</li>
+                                <li>Os reajustes lícitos (VCMH, faixa etária dentro do limite) <strong>não são questionados</strong>.</li>
+                                <li>A simulação considera apenas o período <strong>não prescrito</strong>.</li>
+                                <li>Para análise completa, consulte um <strong>advogado especializado</strong>.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

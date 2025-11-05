@@ -1,0 +1,23 @@
+{
+  "name": "reajuste-saude-dashboard",
+  "version": "1.0.0",
+  "description": "Dashboard moderno para simulação de reajuste abusivo de plano de saúde",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "reajuste",
+    "saúde",
+    "plano",
+    "simulador",
+    "dashboard"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  }
+}
